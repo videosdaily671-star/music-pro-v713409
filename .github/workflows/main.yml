@@ -1,0 +1,106 @@
+name: Build New200013 Music Pro v60 APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+env:
+  JAVA_VERSION: '17'
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6144m -XX:MaxMetaspaceSize=1536m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8"
+
+jobs:
+  build:
+    name: Build v60 RD-Club-Fix APK (@new200013)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Maximize Runner Disk Space
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Auto-Extract Latest Source ZIP
+        run: |
+          if [ ! -f "settings.gradle" ] && [ ! -f "settings.gradle.kts" ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name "*v60*.zip" | head -n 1)
+            if [ -z "$ZIP_FILE" ]; then
+              ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | sort -V | tail -n 1)
+            fi
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Extracting $ZIP_FILE..."
+              unzip -q -o "$ZIP_FILE" -d extracted_src
+              TOP_DIR=$(find extracted_src -mindepth 1 -maxdepth 2 -name "settings.gradle*" -exec dirname {} \; | head -n 1)
+              if [ -n "$TOP_DIR" ]; then
+                cp -rf "$TOP_DIR"/* .
+                cp -rf "$TOP_DIR"/.github . 2>/dev/null || true
+              fi
+            fi
+          fi
+          ls -la
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      - name: Install Android Build-Tools & Platform 34
+        run: |
+          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Cache Gradle Dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-v60-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-v60-
+            ${{ runner.os }}-gradle-
+
+      - name: Ensure Gradle Wrapper Exists
+        run: |
+          if [ ! -f "./gradlew" ] || [ ! -f "./gradle/wrapper/gradle-wrapper.jar" ]; then
+            gradle wrapper --gradle-version 8.5 --distribution-type bin
+          fi
+          chmod +x ./gradlew
+
+      - name: Assemble Debug APK (~175 MB)
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --max-workers=2 --console=plain -Dorg.gradle.jvmargs="-Xmx6144m -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" 2>&1 | tee gradle_build.log
+          EXIT_CODE=$?
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "=== FAILURE SUMMARY (@new200013) ==="
+            grep -E "e: |error:|FAILURE:|Execution failed|Caused by:|What went wrong:" gradle_build.log || tail -n 60 gradle_build.log
+            exit $EXIT_CODE
+          fi
+
+      - name: Collect & Verify Built APKs
+        run: |
+          mkdir -p release_apks
+          find app/build/outputs/apk -name "*.apk" -exec cp -v {} release_apks/ \;
+          ls -lh release_apks/
+          sha256sum release_apks/*.apk || true
+
+      - name: Upload APK Artifact (@new200013)
+        uses: actions/upload-artifact@v4
+        with:
+          name: New200013-Music-Pro-v60-APK
+          path: release_apks/*.apk
+          retention-days: 30
+          compression-level: 0
