@@ -1,4 +1,4 @@
-name: Build New200013 Music Pro v60 APK
+name: Build New200013 Music Pro v61 APK
 
 on:
   push:
@@ -14,7 +14,7 @@ env:
 
 jobs:
   build:
-    name: Build v60 RD-Club-Fix APK (@new200013)
+    name: Build v61 RD-Club-Fix APK (@new200013)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -33,7 +33,7 @@ jobs:
       - name: Auto-Extract Latest Source ZIP
         run: |
           if [ ! -f "settings.gradle" ] && [ ! -f "settings.gradle.kts" ]; then
-            ZIP_FILE=$(find . -maxdepth 2 -name "*v60*.zip" | head -n 1)
+            ZIP_FILE=$(find . -maxdepth 2 -name "*v61*.zip" | head -n 1)
             if [ -z "$ZIP_FILE" ]; then
               ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | sort -V | tail -n 1)
             fi
@@ -67,9 +67,9 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-v60-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          key: ${{ runner.os }}-gradle-v61-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: |
-            ${{ runner.os }}-gradle-v60-
+            ${{ runner.os }}-gradle-v61-
             ${{ runner.os }}-gradle-
 
       - name: Ensure Gradle Wrapper Exists
@@ -100,7 +100,7 @@ jobs:
       - name: Upload APK Artifact (@new200013)
         uses: actions/upload-artifact@v4
         with:
-          name: New200013-Music-Pro-v60-APK
+          name: New200013-Music-Pro-v61-APK
           path: release_apks/*.apk
           retention-days: 30
           compression-level: 0
