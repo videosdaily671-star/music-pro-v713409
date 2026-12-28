@@ -1,4 +1,4 @@
-name: Build New200013 Music Pro v68 APK
+name: Build New200013 Music Pro v70 APK
 
 on:
   push:
@@ -10,11 +10,11 @@ on:
 env:
   JAVA_VERSION: '17'
   ANDROID_HOME: /usr/local/lib/android/sdk
-  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6144m -XX:MaxMetaspaceSize=1536m -XX:+HeapDumpOutOfMemoryError -Dfile.encoding=UTF-8"
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
 
 jobs:
   build:
-    name: Build v68 MAX-UPGRADE APK (@new200013)
+    name: Build v70 MAX-UPGRADE APK (@new200013)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -33,7 +33,7 @@ jobs:
       - name: Auto-Extract Latest Source ZIP
         run: |
           if [ ! -f "settings.gradle" ] && [ ! -f "settings.gradle.kts" ]; then
-            ZIP_FILE=$(find . -maxdepth 2 -name "*v68*.zip" | head -n 1)
+            ZIP_FILE=$(find . -maxdepth 2 -name "*v70*.zip" | head -n 1)
             if [ -z "$ZIP_FILE" ]; then
               ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | sort -V | tail -n 1)
             fi
@@ -67,9 +67,9 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-v68-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          key: ${{ runner.os }}-gradle-v70-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: |
-            ${{ runner.os }}-gradle-v68-
+            ${{ runner.os }}-gradle-v70-
             ${{ runner.os }}-gradle-
 
       - name: Ensure Gradle Wrapper Exists
@@ -82,7 +82,7 @@ jobs:
       - name: Assemble Debug APK (~175 MB)
         run: |
           set -o pipefail
-          ./gradlew assembleDebug --no-daemon --max-workers=2 --console=plain -Dorg.gradle.jvmargs="-Xmx6144m -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" 2>&1 | tee gradle_build.log
+          ./gradlew assembleDebug --no-daemon --max-workers=2 --console=plain -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" 2>&1 | tee gradle_build.log
           EXIT_CODE=$?
           if [ $EXIT_CODE -ne 0 ]; then
             echo "=== FAILURE SUMMARY (@new200013) ==="
@@ -100,7 +100,7 @@ jobs:
       - name: Upload APK Artifact (@new200013)
         uses: actions/upload-artifact@v4
         with:
-          name: New200013-Music-Pro-v68-APK
+          name: New200013-Music-Pro-v70-APK
           path: release_apks/*.apk
           retention-days: 30
           compression-level: 0
